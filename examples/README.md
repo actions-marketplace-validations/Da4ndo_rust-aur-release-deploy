@@ -4,13 +4,14 @@ This directory contains example workflows for the Rust AUR Release Deploy GitHub
 
 ## 🔍 Available Examples
 
-### 1. Basic Usage (`basic-usage.yml`)
+### 1. Basic Usage (`basic-usage.yml`) — normal (source) package
 
-A simple workflow that demonstrates the basic usage of the action. This example shows how to:
+A simple workflow demonstrating normal mode which builds from source at the tagged
+release. This example shows how to:
 
 - Trigger the workflow on release creation or manually
-- Build and package a Rust application for Linux
-- Create a GitHub release with the compiled binaries
+- Build and package a Rust application from source (release tag)
+- Create a GitHub release (assets optional in normal mode)
 - Deploy the package to the AUR
 
 ```yaml
@@ -38,7 +39,7 @@ jobs:
 
       - name: Build and Prepare Release
         id: release
-        uses: Da4ndo/rust-aur-release-deploy@v2
+        uses: Da4ndo/rust-aur-release-deploy@v3
         with:
           package_name: your-package-name
           version: ${{ github.event.inputs.version }}
@@ -60,9 +61,11 @@ jobs:
           ssh_keyscan_types: rsa,ecdsa,ed25519
 ```
 
-### 2. Git Package (`git-workflow.yml`)
+### 2. Git Package (`git-workflow.yml`) — -git package
 
-A workflow for maintaining -git packages that track your main branch. This example shows how to:
+A workflow for maintaining -git packages that track your main branch. This mode
+skips building archives and creating/updating GitHub Releases. This example shows
+how to:
 
 - Trigger the workflow on pushes to main
 - Run tests before deployment
@@ -117,7 +120,7 @@ jobs:
 
       - name: Build and Prepare Release
         id: release
-        uses: Da4ndo/rust-aur-release-deploy@v2
+        uses: Da4ndo/rust-aur-release-deploy@v3
         with:
           package_name: your-package-name-git
           version: ${{ steps.version.outputs.version }}.r${{ steps.version.outputs.commit_count }}.g${{ steps.version.outputs.commit_short }}
@@ -141,11 +144,11 @@ jobs:
           ssh_keyscan_types: rsa,ecdsa,ed25519
 ```
 
-### 3. Complete Workflow (`complete-workflow.yml`)
+### 3. Complete Workflow (`complete-workflow.yml`) — -bin package
 
-A comprehensive workflow that demonstrates all features:
+A comprehensive workflow that demonstrates the -bin mode using prebuilt release assets (set `is_bin_package: true`):
 
-- Cross-platform builds (Linux and Windows)
+- Cross-platform packaging (Linux and Windows) using prebuilt archives
 - Additional file handling
 - Support for prereleases
 - Documentation updates
@@ -155,8 +158,9 @@ See `complete-workflow.yml` for the full example.
 
 ### 4. PKGBUILD Templates
 
-- `PKGBUILD`: Template for regular packages
-- `PKGBUILD-git`: Template for -git packages
+- `PKGBUILD`: Template for normal packages (build from source at tag)
+- `PKGBUILD-git`: Template for -git packages (latest commit)
+- `PKGBUILD-BIN`: Template for -bin packages (install prebuilt binary)
 
 See the [PKGBUILD Guide](../docs/PKGBUILD-GUIDE.md) for detailed information about creating and customizing these files.
 

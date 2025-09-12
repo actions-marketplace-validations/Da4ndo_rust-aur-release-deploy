@@ -1,0 +1,32 @@
+# Maintainer: Your Name <your.email@example.com>
+
+# Template PKGBUILD for -bin packages (prebuilt binary install)
+# pkgver, source, and sha256sums are updated by the action
+
+pkgname=your-package-name-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Your package description (prebuilt binary)"
+arch=('x86_64')
+url="https://github.com/yourusername/your-repo"
+license=('MIT')
+depends=()
+provides=('your-package-name')
+conflicts=('your-package-name' 'your-package-name-git')
+source=("$pkgname-$pkgver-linux-x86_64.tar.gz::https://github.com/yourusername/your-repo/releases/download/v${pkgver}/your-package-name-${pkgver}-linux-x86_64.tar.gz")
+sha256sums=('SKIP')  # Updated by action to actual checksum
+
+package() {
+  cd "$srcdir"
+
+  # Install binary (assumes the archive extracts a binary named your-package-name)
+  install -dm755 "$pkgdir/usr/bin"
+  install -Dm755 "your-package-name" "$pkgdir/usr/bin/your-package-name"
+
+  # Install license if available
+  if [ -f "LICENSE" ]; then
+    install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  fi
+}
+
+

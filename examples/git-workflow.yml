@@ -45,7 +45,7 @@ jobs:
 
       - name: Build and Prepare Release
         id: release
-        uses: Da4ndo/rust-aur-release-deploy@v2
+        uses: Da4ndo/rust-aur-release-deploy@v3
         with:
           package_name: your-package-name-git
           version: ${{ steps.version.outputs.version }}.r${{ steps.version.outputs.commit_count }}.g${{ steps.version.outputs.commit_short }}

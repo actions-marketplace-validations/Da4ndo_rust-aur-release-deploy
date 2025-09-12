@@ -25,9 +25,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Build and Prepare Release
+      - name: Build and Prepare Release (normal - source build)
         id: release
-        uses: Da4ndo/rust-aur-release-deploy@v2
+        uses: Da4ndo/rust-aur-release-deploy@v3
         with:
           package_name: your-package-name
           version: ${{ github.event.inputs.version }}
@@ -35,6 +35,7 @@ jobs:
           platform: linux
           pkgbuild: './PKGBUILD'
           auto_release: true
+          # normal mode (no is_bin / is_git_package) builds from source at tag
           prerelease: ${{ github.event.inputs.prerelease }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

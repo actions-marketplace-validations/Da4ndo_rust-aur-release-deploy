@@ -31,9 +31,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y zip
 
-      - name: Build and Prepare Release
+      - name: Build and Prepare Release (-bin: prebuilt assets)
         id: release
-        uses: Da4ndo/rust-aur-release-deploy@v2
+        uses: Da4ndo/rust-aur-release-deploy@v3
         with:
           # Required parameters
           package_name: your-package-name
@@ -45,6 +45,7 @@ jobs:
           
           # Build configuration
           platform: both  # 'linux', 'windows', or 'both'
+          is_bin_package: true  # -bin package uses prebuilt binaries from release assets
           
           # Additional files to include
           linux_files: '["LICENSE", "README.md", "config.toml"]'
@@ -53,7 +54,7 @@ jobs:
           
           # AUR configuration
           prepare_aur: true
-          pkgbuild: './PKGBUILD'
+          pkgbuild: './PKGBUILD-BIN'
           pkgbuild_output_path: './prepared_pkgbuild/PKGBUILD'
           
           # Release configuration

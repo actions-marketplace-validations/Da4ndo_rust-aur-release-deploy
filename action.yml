@@ -50,6 +50,11 @@ inputs:
     required: false
     default: false
     type: boolean
+  is_bin_package:
+    description: 'Whether this is a -bin deployment (use prebuilt binaries from release assets)'
+    required: false
+    default: false
+    type: boolean
   prerelease:
     description: 'Whether to mark the release as a prerelease'
     required: false
@@ -114,7 +119,7 @@ runs:
         fi
 
     - name: Set up Rust
-      if: ${{ inputs.is_git_package != 'true' && contains(fromJSON('["linux", "both"]'), inputs.platform) }}
+      if: ${{ inputs.is_git_package != 'true' && inputs.is_bin_package == 'true' && contains(fromJSON('["linux", "both"]'), inputs.platform) }}
       uses: actions-rs/toolchain@v1
       with:
         profile: minimal
@@ -123,21 +128,21 @@ runs:
         target: x86_64-unknown-linux-gnu
 
     - name: Build for Linux (x86_64)
-      if: ${{ inputs.is_git_package != 'true' && contains(fromJSON('["linux", "both"]'), inputs.platform) }}
+      if: ${{ inputs.is_git_package != 'true' && inputs.is_bin_package == 'true' && contains(fromJSON('["linux", "both"]'), inputs.platform) }}
       uses: actions-rs/cargo@v1
       with:
         command: build
         args: --release --target x86_64-unknown-linux-gnu
 
     - name: Build for Windows (x86_64)
-      if: ${{ inputs.is_git_package != 'true' && contains(fromJSON('["windows", "both"]'), inputs.platform) }}
+      if: ${{ inputs.is_git_package != 'true' && inputs.is_bin_package == 'true' && contains(fromJSON('["windows", "both"]'), inputs.platform) }}
       uses: actions-rs/cargo@v1
       with:
         command: build
         args: --release --target x86_64-pc-windows-msvc
 
     - name: Prepare Linux Release
-      if: ${{ inputs.is_git_package != 'true' && contains(fromJSON('["linux", "both"]'), inputs.platform) }}
+      if: ${{ inputs.is_git_package != 'true' && inputs.is_bin_package == 'true' && contains(fromJSON('["linux", "both"]'), inputs.platform) }}
       id: prepare_linux
       shell: bash
       run: |
@@ -187,7 +192,7 @@ runs:
         echo "🎁 Linux release archive prepared successfully"
 
     - name: Prepare Windows Release
-      if: ${{ inputs.is_git_package != 'true' && contains(fromJSON('["windows", "both"]'), inputs.platform) }}
+      if: ${{ inputs.is_git_package != 'true' && inputs.is_bin_package == 'true' && contains(fromJSON('["windows", "both"]'), inputs.platform) }}
       id: prepare_windows
       shell: bash
       run: |
@@ -314,6 +319,12 @@ runs:
           exit 1
         fi
         
+        # Skip if there are no assets (normal/source mode may not produce any)
+        if [ ! -d release_assets ] || [ -z "$(ls -A release_assets 2>/dev/null)" ]; then
+          echo "ℹ️ No assets to upload"
+          exit 0
+        fi
+
         for asset in release_assets/*; do
           ASSET_NAME=$(basename "$asset")
           echo "Processing: $ASSET_NAME"
@@ -380,7 +391,7 @@ runs:
             sed -i "s|source=.*|source=(\"git+https://github.com/${{ github.repository }}.git\")|" "${{ inputs.pkgbuild_output_path }}"
           fi
           sed -i "s|sha256sums=.*|sha256sums=('SKIP')|" "${{ inputs.pkgbuild_output_path }}"
-        else
+        elif [ "${{ inputs.is_bin_package }}" = "true" ]; then
           # Use the Linux archive for AUR
           ARCHIVE_NAME="${{ steps.prepare_linux.outputs.ARCHIVE_PATH }}"
           if [ -z "$ARCHIVE_NAME" ]; then
@@ -392,6 +403,21 @@ runs:
           # Update source and sha256sums in PKGBUILD
           sed -i "s|source=.*|source=(\"$download_url\")|" "${{ inputs.pkgbuild_output_path }}"
           sed -i "s|sha256sums=.*|sha256sums=('${{ steps.prepare_linux.outputs.SHA256 }}')|" "${{ inputs.pkgbuild_output_path }}"
+        else
+          # Normal package: build from source at the release tag tarball
+          SRC_TARBALL_URL="https://github.com/${{ github.repository }}/archive/refs/tags/$VERSION.tar.gz"
+          echo "📥 Downloading source tarball to compute sha256: $SRC_TARBALL_URL"
+          TMP_TARBALL="/tmp/source.tar.gz"
+          curl -sSL "$SRC_TARBALL_URL" -o "$TMP_TARBALL"
+          if [ ! -f "$TMP_TARBALL" ]; then
+            echo "❌ Failed to download source tarball"
+            exit 1
+          fi
+          SRC_SHA256=$(sha256sum "$TMP_TARBALL" | cut -d ' ' -f 1)
+          echo "✅ Source sha256: $SRC_SHA256"
+
+          sed -i "s|source=.*|source=(\"$SRC_TARBALL_URL\")|" "${{ inputs.pkgbuild_output_path }}"
+          sed -i "s|sha256sums=.*|sha256sums=('$SRC_SHA256')|" "${{ inputs.pkgbuild_output_path }}"
         fi
         
         echo "📝 PKGBUILD prepared successfully at ${{ inputs.pkgbuild_output_path }}"

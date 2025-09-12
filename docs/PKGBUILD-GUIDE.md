@@ -8,38 +8,33 @@ This guide explains how to create and customize your PKGBUILD files for use with
 
 ```bash
 # Maintainer: Your Name <your.email@example.com>
+
+# This PKGBUILD is a template for regular packages
+# pkgver, source, and sha256sums are updated by the action
+
 pkgname=your-package-name
-pkgver=0.1.0
+pkgver=1.0.0
 pkgrel=1
-pkgdesc="Description of your package"
+pkgdesc="Your package description"
 arch=('x86_64')
-url="https://github.com/yourusername/your-repo"
+url="https://github.com/your-username/your-repo"
 license=('MIT')
 depends=()
-makedepends=()
-source=("$pkgname-$pkgver-linux-x86_64.tar.gz::https://github.com/yourusername/your-repo/releases/download/v$pkgver/$pkgname-v$pkgver-linux-x86_64.tar.gz")
-sha256sums=('SKIP')  # Will be automatically updated by the action
+makedepends=('git' 'rust' 'cargo')
+provides=('your-package-name')
+conflicts=('your-package-name-bin' 'your-package-name-git')
+source=("git+https://github.com/your-username/your-repo.git")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/your-repo"
+  cargo build --release --locked
+}
 
 package() {
-    cd "$srcdir"
-    
-    # Create directories
-    install -dm755 "$pkgdir/usr/bin"
-    
-    # Install binary
-    install -Dm755 "$pkgname" "$pkgdir/usr/bin/$pkgname"
-    
-    # Install additional files (if included in the archive)
-    if [ -f "LICENSE" ]; then
-        install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-    fi
-    if [ -f "README.md" ]; then
-        install -Dm644 "README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
-    fi
-    if [ -f "config.toml" ]; then
-        install -Dm644 "config.toml" "$pkgdir/etc/$pkgname/config.toml"
-    fi
-}
+  cd "$srcdir/your-repo"
+  install -Dm755 "target/release/your-package-name" "$pkgdir/usr/bin/your-package-name"
+} 
 ```
 
 ### Git Package Template
@@ -82,6 +77,43 @@ package() {
     # Install documentation
     install -Dm644 "README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
     install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+```
+### Bin Package Template
+
+```bash
+# Maintainer: Your Name <your.email@example.com>
+pkgname=your-package-name
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Description of your package"
+arch=('x86_64')
+url="https://github.com/yourusername/your-repo"
+license=('MIT')
+depends=()
+makedepends=()
+source=("$pkgname-$pkgver-linux-x86_64.tar.gz::https://github.com/yourusername/your-repo/releases/download/v$pkgver/$pkgname-v$pkgver-linux-x86_64.tar.gz")
+sha256sums=('SKIP')  # Will be automatically updated by the action
+
+package() {
+    cd "$srcdir"
+    
+    # Create directories
+    install -dm755 "$pkgdir/usr/bin"
+    
+    # Install binary
+    install -Dm755 "$pkgname" "$pkgdir/usr/bin/$pkgname"
+    
+    # Install additional files (if included in the archive)
+    if [ -f "LICENSE" ]; then
+        install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    fi
+    if [ -f "README.md" ]; then
+        install -Dm644 "README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+    fi
+    if [ -f "config.toml" ]; then
+        install -Dm644 "config.toml" "$pkgdir/etc/$pkgname/config.toml"
+    fi
 }
 ```
 
@@ -175,12 +207,12 @@ package() {
 
 ## 🚀 Usage with the Action
 
-### Regular Package
+### Normal (Source) Package
 
 ```yaml
 - name: Build and Prepare Release
   id: release
-  uses: Da4ndo/rust-aur-release-deploy@v2
+  uses: Da4ndo/rust-aur-release-deploy@v3
   with:
     package_name: your-package-name
     version: ${{ github.event.inputs.version }}
@@ -201,6 +233,30 @@ package() {
 
 ### Git Package
 
+### Bin Package
+
+```yaml
+- name: Build and Prepare Release (-bin)
+  id: release
+  uses: Da4ndo/rust-aur-release-deploy@v3
+  with:
+    package_name: your-package-name-bin
+    version: ${{ github.event.inputs.version }}
+    rel: ${{ github.event.inputs.rel || '1' }}
+    platform: linux
+    pkgbuild: './PKGBUILD-BIN'
+    is_bin_package: true
+
+- name: Deploy to AUR
+  uses: KSXGitHub/github-actions-deploy-aur@v4.1.1
+  with:
+    pkgname: your-package-name-bin
+    pkgbuild: ${{ steps.release.outputs.pkgbuild_path }}
+    commit_username: ${{ secrets.AUR_USERNAME }}
+    commit_email: ${{ secrets.AUR_EMAIL }}
+    ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+```
+
 ```yaml
 - name: Get version info
   id: version
@@ -213,7 +269,7 @@ package() {
 
 - name: Build and Prepare Release
   id: release
-  uses: Da4ndo/rust-aur-release-deploy@v2
+  uses: Da4ndo/rust-aur-release-deploy@v3
   with:
     package_name: your-package-name-git
     version: ${{ steps.version.outputs.version }}.r${{ steps.version.outputs.commit_count }}.g${{ steps.version.outputs.commit_short }}

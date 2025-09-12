@@ -58,7 +58,7 @@ jobs:
 
       - name: Build and Prepare Release
         id: release
-        uses: Da4ndo/rust-aur-release-deploy@v2
+        uses: Da4ndo/rust-aur-release-deploy@v3
         with:
           package_name: your-package-name
           version: ${{ github.event.inputs.version }}
@@ -134,7 +134,7 @@ jobs:
 
       - name: Build and Prepare Release
         id: release
-        uses: Da4ndo/rust-aur-release-deploy@v2
+        uses: Da4ndo/rust-aur-release-deploy@v3
         with:
           package_name: your-package-name-git
           # The commit hash part is extracted and used to pin the specific commit in the source URL
@@ -200,6 +200,7 @@ All with proper versioning and minimal configuration!
 | `pkgbuild` | Path to the PKGBUILD file to use for AUR deployment | No | '' |
 | `pkgbuild_output_path` | Path where the prepared PKGBUILD file should be saved | No | './prepared_pkgbuild/PKGBUILD' |
 | `is_git_package` | Whether this is a -git deployment | No | false |
+| `is_bin_package` | Whether this is a -bin deployment (use prebuilt binaries) | No | false |
 | `auto_release` | Whether to automatically create/update GitHub release | No | true |
 | `generate_notes` | Whether to generate release notes automatically | No | true |
 
