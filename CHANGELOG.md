@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2025-09-12
+
+### Added
+- `is_bin_package` input parameter for -bin package deployments using prebuilt binaries
+- Support for three distinct package modes:
+  - Normal mode: builds from source at release tag (no suffix)
+  - -bin mode: installs prebuilt binaries from release assets (`is_bin_package: true`)
+  - -git mode: builds from latest commit (`is_git_package: true`)
+- New `PKGBUILD-BIN` template for -bin packages in examples
+- Source tarball SHA256 computation for normal mode packages
+- Graceful handling when no release assets are present (normal mode)
+
+### Changed
+- **BREAKING**: Normal mode now builds from source at release tag instead of using prebuilt binaries
+- Updated PKGBUILD preparation logic to handle three distinct package types
+- Modified build and release steps to only run for -bin packages (`is_bin_package: true`)
+- Updated all example workflows to use `@v3` and demonstrate appropriate package modes
+- Enhanced PKGBUILD templates with proper conflicts and provides declarations
+- Updated documentation to reflect new package modes and templates
+
+### Fixed
+- Asset upload step now skips gracefully when no assets are present
+- Improved PKGBUILD source URL handling for different package types
+- Enhanced error handling for source tarball downloads in normal mode
+
 ## [2.3.0] - 2025-05-02
 
 ### Added
@@ -106,6 +131,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Combined file list in favor of platform-specific lists
 - `create_release` parameter (now handled automatically)
 
-[Unreleased]: https://github.com/Da4ndo/rust-aur-release-deploy/compare/v2...HEAD
-[2.2.0]: https://github.com/Da4ndo/rust-aur-release-deploy/releases/tag/v2
+[Unreleased]: https://github.com/Da4ndo/rust-aur-release-deploy/compare/v3...HEAD
+[3.0.0]: https://github.com/Da4ndo/rust-aur-release-deploy/releases/tag/v3
+[2.3.0]: https://github.com/Da4ndo/rust-aur-release-deploy/releases/tag/v2.3.0
 [1.0.0]: https://github.com/Da4ndo/rust-aur-release-deploy/releases/tag/v1
